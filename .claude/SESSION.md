@@ -37,3 +37,4 @@
 - Futu OpenD 僵死：每 1-2 天发作一次，进程存活+LISTEN 但 SYN 无响应
 - Watchdog 盲区：只看总量→4 个 scraper 活着就 HEALTHY，其他源全死不告警
 - 容器长运行（25h+）→ Playwright Chromium 上下文损坏 + HTTP 连接池耗尽
+- **Pushover 凭证校验 400**（2026-08-14 关机检查发现）: verify_env 调 users/validate.json 对两个 user key 都返回 400 → token 可能失效，恢复运行前需核实/更新（管线暂停中暂不影响）
