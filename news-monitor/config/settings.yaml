@@ -87,9 +87,13 @@ web:
   port: 8080
   host: "0.0.0.0"
 
+# Futu data sources (news + fund flow) — 富途 OpenD 接入
+futu:
+  enabled: false   # false = 不连接 Futu OpenD（新闻源 + 资金流向）
+
 # Fund flow collector — daily post-market capital flow data
 fund_flow:
-  enabled: true
+  enabled: false   # 2026-08-13 停止接入 Futu 资金流向
   run_hour_et: 17                # 5pm ET, 1 hour after US market close
   check_interval_minutes: 30     # how often to check "should I run today?"
   batch_cooldown_minutes: 5       # wait between batches (keep batch+cooldown < 2h)

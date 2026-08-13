@@ -3837,3 +3837,52 @@ deepseek-chat 已于 2026-07-24 废弃，全线迁移:
 ---
 
 ## 2026-08-04T22:32+08:00 · 会话开始
+
+---
+
+## 2026-08-05T18:24+08:00 · 会话开始
+
+## 2026-08-05T18:34 · 🤖 会话结束自动补账
+
+> SessionEnd hook 自动补录 git log 中未记入 HISTORY 的提交（按 commit hash 去重，含 body 作为 WHY）。
+
+### 7f113c6 · 2026-08-04T23:08 · chore: SESSION更新 — Watchdog分源健康检查上线，管线健康
+
+---
+
+---
+
+## 2026-08-05T18:36+08:00 · 会话开始
+
+---
+
+## 2026-08-05T18:48+08:00 · 会话开始
+
+---
+
+## 2026-08-12T18:07+08:00 · 会话开始
+
+---
+
+## 2026-08-13T22:54+08:00 · 会话开始
+
+## 2026-08-13 · ⏸️ 暂停管线 + 停止接入 Futu
+
+### 背景
+- 距上次提交 9 天，生产健康检查发现：Twitter Browser 连接崩溃、ImpactEval deepseek 超时、Futu OpenD 反复僵死（历史痛点，第 3 次）
+- 用户拍板：**暂停整个管线** + **停止接入 Futu**
+
+### 执行
+- **暂停管线**: `docker stop news-monitor`（容器 Exited 137，可 `docker start` 恢复）
+- **停止接入 Futu**（2 个接入点，全部走 git 配置，可回滚）:
+  1. `settings.yaml` 新增 `futu.enabled: false` — 停富途新闻源
+  2. `settings.yaml` `fund_flow.enabled: true → false` — 停富途资金流向/背离信号
+  3. `scheduler.py` 读 `futu.enabled`：false 时 `futu_news_fetcher=None`、`SOURCE_ALERT_NAMES` 剔除 futu、fetch/close 加 None 守卫
+
+### 影响
+- 资金流向背离信号（22 票 Futu）随之消失，其他数据源 + 推送不受影响
+- 可回滚：`futu.enabled: true` + `fund_flow.enabled: true` 即恢复
+
+### 验证
+- 60 测试通过（scheduler + watchdog + futu_news）
+- 2 个失败为**预先存在**的孤儿测试（proxy 功能测试 vs 实现注释「no proxy needed」），与本次无关

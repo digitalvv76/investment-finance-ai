@@ -43,8 +43,13 @@ class NewsScheduler:
         self._source_stalled: set[str] = set()
         # Core sources that must produce items — stall on any of these is a
         # pipeline health event (others are supplementary / best-effort)
-        self.SOURCE_ALERT_NAMES = {"futu", "finnhub", "playwright", "rss"}
+        self.SOURCE_ALERT_NAMES = {"finnhub", "playwright", "rss"}
         self.SOURCE_STALL_THRESHOLD = 3  # consecutive zero-cycles before alert
+
+        # Futu (news + fund flow) — disable via settings.yaml `futu.enabled: false`
+        self.futu_enabled = self.settings.get("futu", {}).get("enabled", True)
+        if self.futu_enabled:
+            self.SOURCE_ALERT_NAMES.add("futu")
 
         # Initialize fetchers
         self.rss_fetcher = RSSFetcher(self.sources.get('tier_1_rss', []))
@@ -64,11 +69,14 @@ class NewsScheduler:
         self.finnhub_fetcher = FinnhubNewsFetcher(
             watchlist=self._load_watchlist()
         )
-        futu_host = os.environ.get("FUTU_OPEND_HOST", "172.18.0.1")
-        futu_port = int(os.environ.get("FUTU_OPEND_PORT", "11111"))
-        self.futu_news_fetcher = FutuNewsFetcher(
-            host=futu_host, port=futu_port,
-        )
+        if self.futu_enabled:
+            futu_host = os.environ.get("FUTU_OPEND_HOST", "172.18.0.1")
+            futu_port = int(os.environ.get("FUTU_OPEND_PORT", "11111"))
+            self.futu_news_fetcher = FutuNewsFetcher(
+                host=futu_host, port=futu_port,
+            )
+        else:
+            self.futu_news_fetcher = None
 
     def _load_watchlist(self) -> list:
         """Load watchlist from .claude/memory/watchlist-state.md.
@@ -183,6 +191,8 @@ class NewsScheduler:
                 return None
 
         async def _fetch_futu_news():
+            if self.futu_news_fetcher is None:
+                return []
             try:
                 return await asyncio.wait_for(
                     self.futu_news_fetcher.fetch(), timeout=30,
@@ -517,4 +527,5 @@ class NewsScheduler:
         await self.chinese_fetcher.close()
         await self.web_scraper.shutdown()
         await self.finnhub_fetcher.close()
-        await self.futu_news_fetcher.close()
+        if self.futu_news_fetcher is not None:
+            await self.futu_news_fetcher.close()
