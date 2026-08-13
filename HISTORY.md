@@ -3886,3 +3886,17 @@ deepseek-chat 已于 2026-07-24 废弃，全线迁移:
 ### 验证
 - 60 测试通过（scheduler + watchdog + futu_news）
 - 2 个失败为**预先存在**的孤儿测试（proxy 功能测试 vs 实现注释「no proxy needed」），与本次无关
+
+### 部署 + 磁盘清理（`4d0c53e` 已 push）
+- **关键坑**: `deploy-main.sh` 故意不碰 `config/*.yaml`，`settings.yaml` 改动不手动 checkout 会静默失效（读不到 `futu` 段 → 默认 true → 仍接 Futu）
+- **磁盘 100% 满**（`/dev/vda3` 40G 用满）→ 镜像构建失败（playwright install exit 100）
+- **元凶**: `/root/.com.futunn.FutuOpenD/Log` = **16G**，Futu OpenD 日志撑爆磁盘；且 OpenD 进程仍在宿主机跑（4 个进程，1 个吃了 20% 内存 + 1779min CPU）
+- **彻底停 Futu**（用户拍板）:
+  1. `pkill -9 -f FutuOpenD` — 停宿主机 OpenD 进程
+  2. `rm -rf /root/.com.futunn.FutuOpenD` — 删 16G 日志
+  3. `docker builder prune -f` — 清 build cache
+  4. 磁盘 100% → **55%**（释放 17G）
+  5. 重建镜像成功（含无 Futu 代码 + settings.yaml）
+- **地面真值验证**: 新镜像内 `futu.enabled: false` + `fund_flow.enabled: false` ✅
+- 回滚镜像: `rollback-20260813-233333`
+- 容器保持 Exited（暂停，未启动）

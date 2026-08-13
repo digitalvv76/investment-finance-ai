@@ -220,3 +220,20 @@ systemctl enable sshd && systemctl restart sshd
 ---
 
 > **使用方式**: 遇到问题 → 解决后立即追加一条到这里。下次看 SESSION.md 之前先扫一眼最近 3 条。
+
+---
+
+## 磁盘 / 部署
+
+### 磁盘 100% 满导致镜像构建失败
+**症状**: `docker compose build` 失败，`playwright install --with-deps chromium` exit code 100（Failed to install browsers）。
+**根因**: 磁盘 100% 满（`df -h /` Avail=0）。元凶是 Futu OpenD 日志 `/root/.com.futunn.FutuOpenD/Log` 积累 16G。
+**诊断**: `df -h /` → `du -sh /root/*` → 找到 16G 目录；`docker system df` 看 build cache 7.7G。
+**修复**: `pkill -9 -f FutuOpenD` + `rm -rf /root/.com.futunn.FutuOpenD` + `docker builder prune -f` → 磁盘 100%→55% → 重新 build 成功。
+**预防**: 停掉不再用的数据源后，同步清理其宿主机数据目录 + 进程。
+
+### deploy-main.sh 不碰 config/*.yaml
+**症状**: settings.yaml 改动部署后不生效。
+**根因**: `deploy-main.sh` 的 SRC_PATHS 故意不含 `config/settings.yaml`（只含 config/prompts），因为 config/*.yaml 被当作「ECS 专属」。
+**修复**: settings.yaml 改动需手动 `git checkout origin/main -- news-monitor/config/settings.yaml` 单独部署。
+**预防**: 改 settings.yaml 时，记得 deploy-main.sh 不会同步它，需手动 checkout。
